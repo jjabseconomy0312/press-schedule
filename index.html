@@ -107,6 +107,8 @@
   }
   .cell:nth-child(7n){border-right:none}
   .cell.out{background:#fbfcfd}
+  .grid > .cell:nth-last-child(-n+7){border-bottom:none}
+  .cell.has-ev{cursor:pointer}
   .cell .dnum{font-size:12px;font-weight:700;color:var(--ink-2);display:flex;align-items:center;gap:4px}
   .cell.sun .dnum{color:#c0455a}
   .cell.sat .dnum{color:#3f6bb5}
@@ -351,7 +353,6 @@
       id:"e1",
       date:"2026-12-08",
       time:"15:00",
-      timeNote:"",
       media:"이코노미스트",
       mediaStar:false,
       title:"제2회 ‘AI애널리스트 어워즈’",
@@ -367,7 +368,6 @@
       id:"e2",
       date:"2026-12-10",
       time:"오찬",
-      timeNote:"",
       media:"파이낸셜뉴스",
       mediaStar:true,
       title:"전재호회장 외 3인",
@@ -380,7 +380,6 @@
       id:"e3",
       date:"2026-12-15",
       time:"14:30",
-      timeNote:"",
       media:"아시아경제",
       mediaStar:true,
       title:"2026 아시아자본투자대상",
@@ -397,7 +396,6 @@
       id:"e4",
       date:"2027-01-04",
       time:"10:15",
-      timeNote:"",
       media:"서울경제",
       mediaStar:true,
       title:"2027 증시대동제(27회)",
@@ -413,7 +411,6 @@
       id:"e5",
       date:"2027-01-22",
       time:"07:30",
-      timeNote:"",
       media:"연합인포맥스",
       mediaStar:true,
       title:"제 16회 연합인포맥스 금융대상",
@@ -561,12 +558,13 @@
       var isToday = (m.year === TODAY.getFullYear() && m.month === TODAY.getMonth() && d === TODAY.getDate());
       if (isToday) cls += " today";
       var list = byDay[d] || [];
+      if (list.length){ cls += " has-ev"; }
       var inner = '<div class="dnum">'+d+
         (list.length && list.some(function(e){return e.president;}) ? '<span class="badge-total">★</span>' : '')+
         '</div>';
       list.slice(0,2).forEach(function(e){ inner += chipHtml(e); });
       if (list.length > 2){ inner += '<div class="more">+'+(list.length-2)+'건</div>'; }
-      cells += '<div class="'+cls+'">'+inner+'</div>';
+      cells += '<div class="'+cls+'"'+(list.length?' data-id="'+list[0].id+'"':'')+'>'+inner+'</div>';
     }
     var trailing = (7 - ((startDow + daysIn) % 7)) % 7;
     for (var j=0;j<trailing;j++){ cells += '<div class="cell out"></div>'; }
