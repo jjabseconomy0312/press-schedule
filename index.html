@@ -199,7 +199,7 @@
 
   /* table */
   .tablecard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:auto}
-  table.sched{width:100%;min-width:980px;border-collapse:collapse;font-size:13.5px}
+  table.sched{width:100%;min-width:1060px;border-collapse:collapse;font-size:13.5px}
   table.sched thead th{
     background:#fafbfd;text-align:left;font-size:11.5px;letter-spacing:.04em;color:var(--muted);
     font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
@@ -213,8 +213,7 @@
   table.sched tbody tr.pres td:first-child{box-shadow:inset 3px 0 0 var(--pres)}
   .tdc{min-width:0}
   .t-date{font-weight:700;white-space:nowrap;letter-spacing:-.01em}
-  .t-date .dow{font-weight:600;color:var(--muted);margin-left:3px;font-size:12.5px}
-  .t-time{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:1px}
+  .t-time{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:1px;white-space:nowrap}
   .t-media{font-weight:700;color:var(--day-ink);white-space:nowrap}
   .t-media .s{color:var(--pres);margin-left:2px}
   .t-title{font-weight:700;letter-spacing:-.01em}
@@ -258,14 +257,13 @@
 
   /* date agenda (mobile) */
   .agenda{display:none;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:4px 12px}
-  .ag-day{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+  .ag-day{display:block;padding:10px 0;border-bottom:1px solid var(--line-2)}
   .ag-day:last-child{border-bottom:none}
-  .ag-date{flex:0 0 34px;text-align:center;padding-top:1px}
-  .ag-date b{display:block;font-size:17px;font-weight:800;color:var(--ink);line-height:1.15;border-radius:8px;padding:1px 0}
-  .ag-date span{font-size:10.5px;font-weight:700;color:var(--muted)}
-  .ag-date.sun b,.ag-date.sun span{color:#c0455a}
-  .ag-date.sat b,.ag-date.sat span{color:#3f6bb5}
-  .ag-date.today b{background:var(--navy);color:#fff}
+  .ag-date{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--ink-2);letter-spacing:-.01em;margin-bottom:6px}
+  .ag-date.sun{color:#c0455a}
+  .ag-date.sat{color:#3f6bb5}
+  .ag-date.today{color:var(--navy)}
+  .ag-date .ag-today{font-size:10px;font-weight:800;color:#fff;background:var(--navy);border-radius:6px;padding:1px 5px}
   .ag-items{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
   .ag-item{
     display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;cursor:pointer;min-width:0;
@@ -526,7 +524,7 @@
     <div class="tablecard">
       <table class="sched">
         <colgroup>
-          <col style="width:92px"><col style="width:112px"><col style="width:168px"><col>
+          <col style="width:170px"><col style="width:104px"><col style="width:164px"><col>
           <col style="width:112px"><col style="width:100px"><col style="width:180px"><col style="width:62px">
         </colgroup>
         <thead>
@@ -988,6 +986,30 @@
     var d = parseISO(s);
     return (d.getMonth() + 1) + "." + d.getDate();
   }
+  /* ---------- 일시 표기: YYYY. M. D (요일) 오전/오후 H시( M분) ---------- */
+  var DOW_LONG = ["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
+  function fmtKoDate(s){
+    var d = parseISO(s);
+    if (isNaN(d.getTime())) return String(s || "");
+    return d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + " (" + DOW_LONG[d.getDay()] + ")";
+  }
+  /* "15:00"·"14:05"·"00:30" 같은 24시간 표기를 오전/오후 표기로. 그 밖의 문자열(오찬·조찬·미정)은 그대로 둔다. */
+  function fmtKoTime(t, emptyText){
+    var s = String(t == null ? "" : t).trim();
+    if (!s) return emptyText == null ? "시간 미정" : emptyText;
+    var m = /^(\d{1,2})\s*:\s*(\d{2})$/.exec(s);
+    if (!m) return s;
+    var h = Number(m[1]) % 24;
+    var mi = Number(m[2]);
+    if (isNaN(h) || isNaN(mi)) return s;
+    var ap = h < 12 ? "오전" : "오후";
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return ap + " " + h12 + "시" + (mi ? " " + mi + "분" : "");
+  }
+  function fmtKoWhen(dateStr, timeStr){
+    return fmtKoDate(dateStr) + " " + fmtKoTime(timeStr);
+  }
   function timeRank(t){
     var m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""));
     if (m) return (+m[1]) * 60 + (+m[2]);
@@ -1061,11 +1083,11 @@
         parts.push('<span class="c-nt">' + esc(ns) + '</span>');
       }
     } else if (who && e.time){
-      parts.push(whoHtml + ' <span class="c-nt">' + esc(e.time) + '</span>');
+      parts.push(whoHtml + ' <span class="c-nt">' + esc(fmtKoTime(e.time)) + '</span>');
     } else if (who){
       parts.push(whoHtml);
     } else if (e.time){
-      parts.push('<span class="c-nt">' + esc(e.time) + '</span>');
+      parts.push('<span class="c-nt">' + esc(fmtKoTime(e.time)) + '</span>');
     }
     return parts.join(glue);
   }
@@ -1217,7 +1239,7 @@
     var e = info.e;
     var d = parseISO(e.date);
     var dd = info.diff === 0 ? "D-DAY" : "D-" + info.diff;
-    var when = (d.getMonth() + 1) + "." + d.getDate() + "(" + DOW[d.getDay()] + ") " + (e.time || "시간 미정");
+    var when = fmtKoWhen(e.date, e.time);
 
     var notes = (e.notes && e.notes.length)
       ? '<ul class="nc-notes">' + e.notes.map(function(n){
@@ -1277,7 +1299,7 @@
     var cls = "chip" + (isPres(e) ? " pres" : "") + (e.pending ? " pending" : "");
     return '<button type="button" class="' + cls + '" data-id="' + esc(e.id) + '" title="' + esc(e.media + " " + e.title + " · " + e.place) + '">' +
       '<span class="c-top">' +
-        '<span class="c-time">' + esc(e.time) + '</span>' +
+        '<span class="c-time">' + esc(fmtKoTime(e.time, "")) + '</span>' +
         '<span class="c-media">' + (e.mediaStar ? '<span class="c-star">★</span>' : '') + esc(e.media) + '</span>' +
       '</span>' +
       '<span class="c-title">' + esc(e.title) + '</span>' +
@@ -1359,14 +1381,15 @@
       var dcls = "ag-date" + (dow === 0 ? " sun" : (dow === 6 ? " sat" : "")) + (k === keyOf(TODAY) ? " today" : "");
       var items = byDay[k].map(function(e){
         return '<button type="button" class="ag-item' + (isPres(e) ? " pres" : "") + '" data-id="' + esc(e.id) + '">' +
-          '<span class="ag-top"><span class="ag-time">' + esc(e.time || "시간 미정") + '</span>' +
+          '<span class="ag-top"><span class="ag-time">' + esc(fmtKoTime(e.time)) + '</span>' +
             '<span class="ag-media">' + (e.mediaStar ? '<span class="c-star">★</span>' : '') + esc(e.media) + '</span></span>' +
           '<span class="ag-title">' + esc(e.title) + '</span>' +
           '<span class="ag-sum">' + chipSummaryHtml(e) + '</span>' +
         '</button>';
       }).join("");
       return '<div class="ag-day">' +
-        '<div class="' + dcls + '"><b>' + d.getDate() + '</b><span>' + DOW[dow] + '</span></div>' +
+        '<div class="' + dcls + '">' + esc(fmtKoDate(k)) +
+          (k === keyOf(TODAY) ? '<span class="ag-today">오늘</span>' : '') + '</div>' +
         '<div class="ag-items">' + items + '</div>' +
       '</div>';
     }).join("");
@@ -1382,9 +1405,8 @@
     }
     tb.innerHTML = evts.map(function(e){
       return '<tr' + (isPres(e) ? ' class="pres"' : '') + ' data-id="' + esc(e.id) + '" tabindex="0">' +
-        '<td data-label="일시"><div class="tdc"><div class="t-date">' + esc(fmtShort(e.date)) +
-          '<span class="dow">' + esc(DOW[parseISO(e.date).getDay()]) + '</span></div>' +
-          '<span class="t-time">' + esc(e.time || "시간 미정") + '</span></div></td>' +
+        '<td data-label="일시"><div class="tdc"><div class="t-date">' + esc(fmtKoDate(e.date)) + '</div>' +
+          '<span class="t-time">' + esc(fmtKoTime(e.time)) + '</span></div></td>' +
         '<td data-label="매체"><div class="tdc"><div class="t-media">' + esc(e.media) + (e.mediaStar ? '<span class="s"> ★</span>' : '') + '</div></div></td>' +
         '<td data-label="행사명"><div class="tdc"><div class="t-title">' + esc(e.title) + '</div>' +
           (e.pending ? '<div class="addr">미정</div>' : '') + '</div></td>' +
@@ -1423,7 +1445,7 @@
     var head = document.getElementById("mHead");
     head.className = "m-head" + (isPres(e) ? " pres" : "");
     document.getElementById("mDate").innerHTML =
-      esc(fmtLong(e.date)) + ' <span style="color:#b3161f;font-weight:700">· ' + esc(e.time || "시간 미정") + '</span>';
+      esc(fmtKoDate(e.date)) + ' <span style="color:#b3161f;font-weight:700">' + esc(fmtKoTime(e.time)) + '</span>';
     document.getElementById("mTitle").textContent = e.title;
     document.getElementById("mMedia").innerHTML = (e.mediaStar ? '<span class="s">★</span> ' : '') + esc(e.media);
 
@@ -1433,7 +1455,7 @@
 
     document.getElementById("mBody").innerHTML =
       (badges ? '<div>' + badges + '</div>' : '') +
-      '<div class="mrow"><div class="mk">일시</div><div class="mv"><span class="big">' + esc(fmtLong(e.date)) + ' ' + esc(e.time || "시간 미정") + '</span></div></div>' +
+      '<div class="mrow"><div class="mk">일시</div><div class="mv"><span class="big">' + esc(fmtKoWhen(e.date, e.time)) + '</span></div></div>' +
       '<div class="mrow"><div class="mk">장소</div><div class="mv">' + placeBlockHtml(e.place, { big:true, mapLabel:"구글맵 길찾기 ↗" }) + '</div></div>' +
       '<div class="mrow"><div class="mk">참석자</div><div class="mv">' + peopleHtml(e.attendees, "att") + '</div></div>' +
       '<div class="mrow"><div class="mk">수행자</div><div class="mv">' + peopleHtml(e.staff, "staff") + '</div></div>' +
@@ -1453,10 +1475,10 @@
     lastFocus = document.activeElement;
     var d = parseISO(dayKey);
     document.getElementById("dayTitle").textContent =
-      (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + DOW[d.getDay()] + ") · " + list.length + "건";
+      fmtKoDate(dayKey) + " · " + list.length + "건";
     document.getElementById("dayBody").innerHTML = list.map(function(e){
       return '<div class="ev-card' + (isPres(e) ? " pres" : "") + '">' +
-        '<div class="ec-top"><span class="ec-time">' + esc(e.time || "시간 미정") + '</span>' +
+        '<div class="ec-top"><span class="ec-time">' + esc(fmtKoTime(e.time)) + '</span>' +
           '<span class="ec-media">' + (e.mediaStar ? "★ " : "") + esc(e.media) + '</span>' +
           '<button class="edit-btn" type="button" data-edit="' + esc(e.id) + '">수정</button></div>' +
         '<div class="ec-title">' + esc(e.title) + '</div>' +
